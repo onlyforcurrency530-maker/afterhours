@@ -1,126 +1,242 @@
 (() => {
+  "use strict";
+
   const cfg = window.AFTERHOURS_CONFIG || {};
-  const API = cfg.adultEmbedApi || "https://adultembed.com/api/v1";
+  const API = (cfg.adultEmbedApi || "https://adultembed.com/api/v1").replace(/\/$/, "");
   const grid = document.getElementById("videoGrid");
   const status = document.getElementById("feedStatus");
   const modal = document.getElementById("playerModal");
   const playerFrame = document.getElementById("playerFrame");
   const playerTitle = document.getElementById("playerTitle");
-  let page = 1, currentQuery = "", currentSort = "popular", busy = false;
+  const loadMoreButton = document.getElementById("loadMore");
 
-  const esc = (value) => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-  const formatDuration = v => v.duration || (v.duration_seconds ? Math.floor(v.duration_seconds/60)+" min" : "Video");
-  const safeImage = v => /^https:\/\//.test(v.thumbnail || "") ? v.thumbnail : "";
-  const apiFetch = async (path) => {
-    const res = await fetch(API + path, {headers: {"Accept":"application/json"}});
-    if (!res.ok) throw new Error("Partner catalogue returned HTTP " + res.status);
-    return res.json();
-  };
+  let page = 1;
+  let currentQuery = "";
+  let currentCategory = "";
+  let currentPerformer = "";
+  let currentSort = "popular";
+  let busy = false;
+  let hasMore = true;
 
-  function card(v) {
-    const title = esc(v.title || "Untitled video");
-    const image = safeImage(v);
-    const id = Number(v.id);
-    if (!Number.isFinite(id) || id <= 0) return "";
-    const performers = Array.isArray(v.performers) ? v.performers.map(p => p.name).filter(Boolean).slice(0,2).join(", ") : "";
-    const views = Number(v.view_count || 0);
+  const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  }[c]));
+
+  const safeImage = value => /^https:\/\//i.test(value || "") ? value : "";
+  const formatDuration = video => video.duration || (
+    Number(video.duration_seconds) > 0
+      ? Math.floor(Number(video.duration_seconds) / 60) + " min"
+      : "Video"
+  );
+
+  async function apiFetch(path) {
+    const response = await fetch(API + path, {
+      headers: { Accept: "application/json" }
+    });
+    if (!response.ok) throw new Error("AdultEmbed returned HTTP " + response.status);
+    return response.json();
+  }
+
+  function buildVideoCard(video) {
+    const id = Number(video.id);
+    if (!Number.isSafeInteger(id) || id <= 0) return "";
+    const title = esc(video.title || "Untitled video");
+    const image = safeImage(video.thumbnail);
+    const performerNames = Array.isArray(video.performers)
+      ? video.performers.map(person => person && person.name).filter(Boolean).slice(0, 2).join(", ")
+      : "";
+    const studioName = video.studio && typeof video.studio === "object" ? video.studio.name : "";
+    const views = Number(video.view_count || 0);
+
     return `<article class="video-card" data-id="${id}" tabindex="0" role="button" aria-label="Play ${title}">
-      <div class="thumb-wrap"><img loading="lazy" src="${esc(image)}" alt="" referrerpolicy="no-referrer"><span class="duration">${esc(formatDuration(v))}</span><div class="play-overlay"><span>▶</span></div></div>
-      <h3>${title}</h3><div class="video-meta"><span>${esc(performers || v.studio?.name || "Partner video")}</span><span>${views.toLocaleString()} views</span></div>
+      <div class="thumb-wrap">
+        ${image ? `<img loading="lazy" src="${esc(image)}" alt="" referrerpolicy="no-referrer">` : ""}
+        <span class="duration">${esc(formatDuration(video))}</span>
+        <div class="play-overlay"><span>▶</span></div>
+      </div>
+      <h3>${title}</h3>
+      <div class="video-meta"><span>${esc(performerNames || studioName || "Partner video")}</span><span>${views.toLocaleString()} views</span></div>
     </article>`;
+  }
+
+  function makeSearchParams() {
+    const params = new URLSearchParams({
+      orientation: "all",
+      sort: currentSort,
+      page: String(page),
+      per_page: "24",
+      quality: "complete"
+    });
+    if (currentQuery) params.set("query", currentQuery);
+    if (currentCategory) params.set("categories", currentCategory);
+    if (currentPerformer) params.set("performers", currentPerformer);
+    return params;
   }
 
   async function loadVideos(reset = true) {
     if (busy) return;
     busy = true;
-    if (reset) { page = 1; grid.innerHTML = ""; }
-    status.textContent = "Loading real videos from the AdultEmbed partner catalogue…";
+
+    if (reset) {
+      page = 1;
+      hasMore = true;
+      grid.innerHTML = "";
+    }
+    loadMoreButton.hidden = true;
+    status.textContent = "Loading videos from the AdultEmbed catalogue…";
+
     try {
-      const params = new URLSearchParams({orientation:"all", sort:currentSort, page:String(page), per_page:"24", quality:"complete"});
-      if (currentQuery) params.set("query", currentQuery);
-      const data = await apiFetch("/search?" + params.toString());
+      const data = await apiFetch("/search?" + makeSearchParams().toString());
       const videos = Array.isArray(data.results) ? data.results : [];
-      grid.insertAdjacentHTML("beforeend", videos.map(card).join(""));
-      status.textContent = videos.length ? `Showing ${grid.children.length} partner videos · Source: AdultEmbed` : "No matching videos. Try another search.";
-      const total = Number(data.count || 0);\n      document.getElementById("loadMore").hidden = !videos.length || (total > 0 && grid.children.length >= total) || videos.length < 24;
+      const markup = videos.map(buildVideoCard).join("");
+      grid.insertAdjacentHTML("beforeend", markup);
+
+      const total = Number(data.count || 0);
+      hasMore = videos.length === 24 && (!total || grid.children.length < total);
+      status.textContent = videos.length
+        ? `Showing ${grid.children.length}${total ? " of " + total : ""} partner videos · Source: AdultEmbed`
+        : (reset ? "No matching videos. Try another search or category." : "No more videos available.");
+      loadMoreButton.hidden = !hasMore;
       if (videos.length) page += 1;
-    } catch (err) {
-      status.textContent = "The video catalogue could not load. Check the API connection or try again later.";
-      console.error(err);
-    } finally { busy = false; }
+    } catch (error) {
+      console.error("AFTERHOURS catalogue error:", error);
+      status.textContent = "The video catalogue could not load. Please refresh and try again.";
+      loadMoreButton.hidden = true;
+    } finally {
+      busy = false;
+    }
   }
 
   async function loadCategories() {
-    const el = document.getElementById("categoryList");
+    const element = document.getElementById("categoryList");
     try {
       const data = await apiFetch("/categories?per_page=30&sort=popular");
-      const items = data.results || [];
-      el.innerHTML = items.map(c => `<button class="category-chip" data-category="${esc(c.slug)}">${esc(c.name)} <span>${Number(c.video_count||0).toLocaleString()}</span></button>`).join("");
-    } catch { el.innerHTML = '<span class="muted">Categories are temporarily unavailable.</span>'; }
+      const categories = Array.isArray(data.results) ? data.results : [];
+      element.innerHTML = categories.length
+        ? categories.map(category => `<button class="category-chip" type="button" data-category="${esc(category.slug)}">${esc(category.name)} <span>${Number(category.video_count || 0).toLocaleString()}</span></button>`).join("")
+        : '<span class="muted">No categories are currently available.</span>';
+    } catch (error) {
+      console.error("AFTERHOURS categories error:", error);
+      element.innerHTML = '<span class="muted">Categories are temporarily unavailable.</span>';
+    }
   }
 
   async function loadPerformers() {
-    const el = document.getElementById("performerList");
+    const element = document.getElementById("performerList");
     try {
       const data = await apiFetch("/performers?per_page=18&sort=popular");
-      const items = data.results || [];
-      el.innerHTML = items.map(p => `<button class="creator-chip" data-performer="${esc(p.slug)}">${esc(p.name)} · ${Number(p.video_count||0).toLocaleString()} videos</button>`).join("");
-    } catch { el.innerHTML = '<span class="muted">Performer directory is temporarily unavailable.</span>'; }
+      const performers = Array.isArray(data.results) ? data.results : [];
+      element.innerHTML = performers.length
+        ? performers.map(person => `<button class="creator-chip" type="button" data-performer="${esc(person.slug)}">${esc(person.name)} · ${Number(person.video_count || 0).toLocaleString()} videos</button>`).join("")
+        : '<span class="muted">No performers are currently available.</span>';
+    } catch (error) {
+      console.error("AFTERHOURS performers error:", error);
+      element.innerHTML = '<span class="muted">Performer directory is temporarily unavailable.</span>';
+    }
   }
 
   async function openVideo(id) {
     try {
-      const video = await apiFetch("/videos/" + encodeURIComponent(id));
-      const v = video.video || video;
-      const title = v.title || "Partner video";
-      const embed = v.embed?.url || v.embed_url || ("https://adultembed.com/player/embed/" + id + "/");
-      if (!/^https:\/\/adultembed\.com\//.test(embed)) throw new Error("Unexpected player URL");
-      playerTitle.textContent = title;
+      const data = await apiFetch("/videos/" + encodeURIComponent(id));
+      const video = data.video || data;
+      const embedUrl = video.embed && video.embed.url
+        ? video.embed.url
+        : "https://adultembed.com/player/embed/" + encodeURIComponent(id) + "/";
+      const parsedUrl = new URL(embedUrl);
+      if (parsedUrl.protocol !== "https:" || parsedUrl.hostname !== "adultembed.com") {
+        throw new Error("Unexpected player URL from provider");
+      }
+
+      playerTitle.textContent = video.title || "Partner video";
       playerFrame.innerHTML = "";
       const iframe = document.createElement("iframe");
-      iframe.src = embed;
-      iframe.title = title;
+      iframe.src = parsedUrl.href;
+      iframe.title = playerTitle.textContent;
       iframe.allow = "autoplay; fullscreen; encrypted-media";
       iframe.allowFullscreen = true;
       iframe.referrerPolicy = "strict-origin-when-cross-origin";
       playerFrame.appendChild(iframe);
-      modal.classList.add("open"); modal.setAttribute("aria-hidden","false"); document.body.style.overflow = "hidden";
-    } catch (err) {
-      console.error(err);
+      modal.classList.add("open");
+      modal.setAttribute("aria-hidden", "false");
+      document.body.style.overflow = "hidden";
+    } catch (error) {
+      console.error("AFTERHOURS player error:", error);
       status.textContent = "This partner video could not be opened. It may have been removed.";
     }
   }
 
   function closePlayer() {
-    modal.classList.remove("open"); modal.setAttribute("aria-hidden","true"); playerFrame.innerHTML = ""; document.body.style.overflow = "";
+    modal.classList.remove("open");
+    modal.setAttribute("aria-hidden", "true");
+    playerFrame.innerHTML = "";
+    document.body.style.overflow = "";
   }
 
   document.getElementById("enterSite").addEventListener("click", () => {
-    sessionStorage.setItem("afterhours-adult-confirmed","yes");
+    sessionStorage.setItem("afterhours-adult-confirmed", "yes");
     document.getElementById("ageGate").classList.add("hidden");
   });
-  if (sessionStorage.getItem("afterhours-adult-confirmed") === "yes") document.getElementById("ageGate").classList.add("hidden");
+  if (sessionStorage.getItem("afterhours-adult-confirmed") === "yes") {
+    document.getElementById("ageGate").classList.add("hidden");
+  }
 
-  document.getElementById("searchForm").addEventListener("submit", e => {
-    e.preventDefault(); currentQuery = document.getElementById("searchInput").value.trim(); document.getElementById("feedTitle").textContent = currentQuery ? "Search results" : "Trending now"; loadVideos(true);
+  document.getElementById("searchForm").addEventListener("submit", event => {
+    event.preventDefault();
+    currentQuery = document.getElementById("searchInput").value.trim();
+    currentCategory = "";
+    currentPerformer = "";
+    document.getElementById("feedTitle").textContent = currentQuery ? "Search results" : "Trending now";
+    loadVideos(true);
   });
-  document.getElementById("sortSelect").addEventListener("change", e => {currentSort=e.target.value;loadVideos(true);});
+
+  document.getElementById("sortSelect").addEventListener("change", event => {
+    currentSort = event.target.value;
+    loadVideos(true);
+  });
   document.getElementById("refreshButton").addEventListener("click", () => loadVideos(true));
-  document.getElementById("loadMore").addEventListener("click", () => loadVideos(false));
+  loadMoreButton.addEventListener("click", () => loadVideos(false));
   document.getElementById("closePlayer").addEventListener("click", closePlayer);
-  modal.addEventListener("click", e => {if(e.target === modal) closePlayer();});
-  grid.addEventListener("click", e => {const c=e.target.closest(".video-card");if(c)openVideo(c.dataset.id);});
-  grid.addEventListener("keydown", e => {if((e.key==="Enter"||e.key===" ")&&e.target.classList.contains("video-card")){e.preventDefault();openVideo(e.target.dataset.id);}});
-  document.getElementById("categoryList").addEventListener("click", e => {
-    const b=e.target.closest("[data-category]");if(!b)return;
-    currentQuery="";grid.innerHTML="";page=1;status.textContent="Loading category…";
-    const slug=b.dataset.category;
-    (async()=>{try{const data=await apiFetch("/search?"+new URLSearchParams({categories:slug,orientation:"all",sort:currentSort,page:"1",per_page:"24"}));grid.innerHTML=(data.results||[]).map(card).join("");status.textContent=`Category: ${b.textContent.trim()} · Source: AdultEmbed`;}catch{status.textContent="Category could not load.";}})();
+  modal.addEventListener("click", event => {
+    if (event.target === modal) closePlayer();
   });
-  document.getElementById("performerList").addEventListener("click", e => {
-    const b=e.target.closest("[data-performer]");if(!b)return;
-    currentQuery=b.dataset.performer;document.getElementById("searchInput").value=b.textContent.split(" · ")[0];loadVideos(true);
+
+  grid.addEventListener("click", event => {
+    const card = event.target.closest(".video-card");
+    if (card) openVideo(card.dataset.id);
   });
+  grid.addEventListener("keydown", event => {
+    if ((event.key === "Enter" || event.key === " ") && event.target.classList.contains("video-card")) {
+      event.preventDefault();
+      openVideo(event.target.dataset.id);
+    }
+  });
+
+  document.getElementById("categoryList").addEventListener("click", event => {
+    const button = event.target.closest("[data-category]");
+    if (!button) return;
+    currentQuery = "";
+    currentPerformer = "";
+    currentCategory = button.dataset.category;
+    document.getElementById("searchInput").value = "";
+    document.getElementById("feedTitle").textContent = button.textContent.trim().replace(/[0-9,]+$/, "").trim();
+    loadVideos(true);
+    document.getElementById("trending").scrollIntoView({ behavior: "smooth" });
+  });
+
+  document.getElementById("performerList").addEventListener("click", event => {
+    const button = event.target.closest("[data-performer]");
+    if (!button) return;
+    currentQuery = "";
+    currentCategory = "";
+    currentPerformer = button.dataset.performer;
+    document.getElementById("searchInput").value = "";
+    document.getElementById("feedTitle").textContent = button.textContent.split(" · ")[0];
+    loadVideos(true);
+    document.getElementById("trending").scrollIntoView({ behavior: "smooth" });
+  });
+
   document.getElementById("year").textContent = new Date().getFullYear();
-  loadVideos(true); loadCategories(); loadPerformers();
+  loadVideos(true);
+  loadCategories();
+  loadPerformers();
 })();
