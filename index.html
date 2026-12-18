@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#101012">
+  <meta name="description" content="AFTERHOURS — discover partner-hosted adult videos and verified creator pages.">
+  <title>AFTERHOURS — Discover After Dark</title>
+  <link rel="preconnect" href="https://adultembed.com">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="age-gate" id="ageGate" role="dialog" aria-modal="true" aria-labelledby="ageTitle">
+    <div class="age-panel">
+      <div class="brand-mark">A<span>H</span></div>
+      <p class="eyebrow">AFTERHOURS / PRIVATE VIEWING</p>
+      <h1 id="ageTitle">Adults only.</h1>
+      <p>This website contains sexually explicit material intended only for adults. By continuing, you confirm that you are at least 18 and legally permitted to view this content where you live.</p>
+      <div class="age-actions">
+        <button class="button button-primary" id="enterSite">I am 18 or older — Enter</button>
+        <a class="button button-quiet" href="https://www.google.com/">Leave site</a>
+      </div>
+      <small>Age confirmation is not a substitute for any legally required age-verification system.</small>
+    </div>
+  </div>
+
+  <header class="topbar">
+    <a class="brand" href="#" aria-label="Afterhours home">AFTER<span>HOURS</span><i>18+</i></a>
+    <form class="search" id="searchForm">
+      <input id="searchInput" type="search" placeholder="Search videos, tags, creators..." autocomplete="off" aria-label="Search videos">
+      <button aria-label="Search"><span>⌕</span></button>
+    </form>
+    <a class="header-link" href="#creators">Creators</a>
+    <a class="header-cta" href="#partners">Partner with us</a>
+  </header>
+
+  <nav class="subnav" aria-label="Main navigation">
+    <a class="active" href="#home">Discover</a>
+    <a href="#trending">Trending</a>
+    <a href="#categories">Categories</a>
+    <a href="#creators">Performers</a>
+    <span class="nav-note">Partner-hosted videos · 18+</span>
+  </nav>
+
+  <main id="home">
+    <section class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow">YOUR NIGHT. YOUR DISCOVERY.</p>
+        <h1>Explore what<br><em>moves you.</em></h1>
+        <p>Discover adult scenes from external video partners, with searchable categories and performer pages.</p>
+        <a class="button button-primary" href="#trending">Explore videos <span>↗</span></a>
+      </div>
+      <div class="hero-side">
+        <div class="hero-orb"></div>
+        <div class="hero-caption"><span>AFTERHOURS</span><small>Curated after dark</small></div>
+      </div>
+    </section>
+
+    <section class="section" id="trending">
+      <div class="section-heading">
+        <div><p class="eyebrow">THE LATEST</p><h2 id="feedTitle">Trending now</h2></div>
+        <div class="feed-controls">
+          <select id="sortSelect" aria-label="Sort videos">
+            <option value="popular">Popular</option><option value="newest">Newest</option><option value="longest">Longest</option>
+          </select>
+          <button class="outline-button" id="refreshButton">Refresh ↻</button>
+        </div>
+      </div>
+      <div class="status-line" id="feedStatus" role="status">Connecting to the partner video catalogue…</div>
+      <div class="video-grid" id="videoGrid"></div>
+      <div class="load-row"><button class="outline-button" id="loadMore">Load more videos</button></div>
+    </section>
+
+    <section class="section category-section" id="categories">
+      <div class="section-heading"><div><p class="eyebrow">FIND YOUR LANE</p><h2>Browse categories</h2></div></div>
+      <div class="category-list" id="categoryList"><span class="muted">Loading partner categories…</span></div>
+    </section>
+
+    <section class="section creator-section" id="creators">
+      <div class="section-heading"><div><p class="eyebrow">DISCOVER PEOPLE</p><h2>Performers</h2></div></div>
+      <div class="creator-list" id="performerList"><span class="muted">Performer directory loads from the partner catalogue.</span></div>
+    </section>
+
+    <section class="partner-band" id="partners">
+      <div><p class="eyebrow">CONTENT & MONETIZATION</p><h2>Built with partners.<br><em>Made for discovery.</em></h2><p>AFTERHOURS links visitors to authorized partner-hosted video experiences and creator pages.</p></div>
+      <div class="partner-actions">
+        <a class="button button-primary" href="https://adultnext.com/" target="_blank" rel="noopener noreferrer">Adultnext partner program ↗</a>
+        <a class="button button-quiet" href="https://adultembed.com/api/docs/" target="_blank" rel="noopener noreferrer">Video API documentation ↗</a>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <a class="brand footer-brand" href="#">AFTER<span>HOURS</span><i>18+</i></a>
+    <p>Adult content is intended only for adults. Videos are embedded from external providers; AFTERHOURS does not host video files.</p>
+    <div class="footer-links"><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="disclosure.html">Affiliate disclosure</a><a href="mailto:contact@afterhours.example">Contact</a></div>
+    <small>© <span id="year"></span> AFTERHOURS. All rights reserved.</small>
+  </footer>
+
+  <div class="player-modal" id="playerModal" aria-hidden="true">
+    <div class="player-shell">
+      <div class="player-head"><div><p class="eyebrow">NOW PLAYING</p><h2 id="playerTitle">Video</h2></div><button class="close-player" id="closePlayer" aria-label="Close player">×</button></div>
+      <div class="player-frame" id="playerFrame"></div>
+      <p class="player-note">Playback is provided by the external video partner. Partner ads and controls remain enabled.</p>
+    </div>
+  </div>
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
