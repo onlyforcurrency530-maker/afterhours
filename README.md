@@ -1,33 +1,34 @@
 # AFTERHOURS
 
-A static adult video discovery frontend.
+A static adult-video discovery frontend. The site displays partner catalogue metadata and embeds videos from the provider; it does not download or host video files.
 
-## Live provider integration: AdultEmbed
-- Uses the documented AdultEmbed API v1 for video search, categories and performer listings.
-- Opens videos in the provider's official embedded player.
-- Does not download, store or rehost video files.
-- API docs: https://adultembed.com/api/docs/
-- AdultEmbed terms: https://adultembed.com/terms/
+## AdultEmbed integration
 
-AdultEmbed's free player displays AdultEmbed's own ads. This is not an affiliate commission program and does not automatically pay AFTERHOURS a share of player advertising. The provider terms allow site owners to place their own banners and display ads around the player.
+- API base: `https://adultembed.com/api/v1`
+- Search, categories and performer lists load dynamically.
+- Video playback uses the provider's official embed player.
+- The content API does **not** require an API key. AdultEmbed documents its optional key as an account feature for per-key statistics, channels and webhook delivery.
+- Do not place a private API key in `config.js` or any browser JavaScript. If AFTERHOURS later uses a private account endpoint, call it through a server-side function and store the key as a server environment variable.
+- Official docs: https://adultembed.com/api/docs/
 
-## Second provider: Adultnext (pending approval)
-Adultnext offers affiliate video API/RSS feeds and permits embedding only content supplied through its affiliate program. The website code intentionally does not fabricate an Adultnext feed. An approved account and feed/API details are required before it can be connected.
+The AdultEmbed player may display the provider's own advertising. API access does not itself create an affiliate commission or guarantee revenue. Check current provider terms and any ad-placement restrictions before monetizing the site.
 
-1. Register: https://home.adultnext.com/signup
-2. Enter the AFTERHOURS site URL and accurate contact details.
-3. Wait for account review and request the API/RSS video feed access.
-4. Read the affiliate terms: https://adultnext.com/terms
-5. Provide the feed URL/schema and tracking requirements for a secure integration. Never place private credentials in public JavaScript.
+## Adultnext (not connected)
 
-Adultnext's terms prohibit downloading/extracting its videos, require legal content and prohibit infringing or deceptive material. Payment rates and terms can change; check the affiliate dashboard and current rates.
+Adultnext integration is intentionally not enabled. It requires an approved affiliate account and the provider's actual feed/API instructions. Do not invent a feed URL or publish unapproved tracking links.
+
+- Registration: https://home.adultnext.com/signup
+- Terms: https://adultnext.com/terms
 
 ## Deploy
-Publish the repository root as a static site. No build command is required. Netlify settings: publish directory `.`, build command blank. Link this GitHub repository once to enable automatic deploys after each commit.
 
-## Launch checklist
-- The age gate is a self-declaration only. It is not legally sufficient where formal age verification is required.
-- Replace placeholder contact information with a monitored address.
-- Have the privacy notice, terms, age controls, consent/rights process and takedown process reviewed for the laws in the operator's and visitors' locations.
-- Confirm provider licensing, permitted embedding, geo restrictions, performer age/consent records and takedown procedures.
-- Configure affiliate tracking only after program approval.
+Publish the repository root as a static site. No build command is required; publish directory is `.`. Connect the GitHub repository to Netlify once to enable automatic deployments after commits.
+
+## Before public launch
+
+- The current age gate is a self-declaration only. It is not a substitute for formal age verification where required by law.
+- Replace the placeholder contact address in the footer with a monitored email.
+- Review privacy, terms, age controls, consent/rights process and takedown process for the laws in the operator's and visitors' locations.
+- Confirm provider licensing, permitted embedding, geographic restrictions, performer age/consent records and takedown procedures.
+- Activate affiliate tracking only after program approval and written confirmation that the intended site placement, creative and traffic sources are allowed.
+- Test the live deployment on desktop and mobile after Netlify publishes the latest commit.
