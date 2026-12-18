@@ -42,7 +42,7 @@
       const videos = Array.isArray(data.results) ? data.results : [];
       grid.insertAdjacentHTML("beforeend", videos.map(card).join(""));
       status.textContent = videos.length ? `Showing ${grid.children.length} partner videos · Source: AdultEmbed` : "No matching videos. Try another search.";
-      document.getElementById("loadMore").hidden = !data.has_more && !data.next;
+      const total = Number(data.count || 0);\n      document.getElementById("loadMore").hidden = !videos.length || (total > 0 && grid.children.length >= total) || videos.length < 24;
       if (videos.length) page += 1;
     } catch (err) {
       status.textContent = "The video catalogue could not load. Check the API connection or try again later.";
